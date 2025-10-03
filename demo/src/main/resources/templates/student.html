@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Dashboard</title>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #f0f2f5; margin: 0; padding: 20px; }
+        .container { max-width: 900px; margin: 0 auto; }
+        .header { display: flex; justify-content: space-between; align-items: center; background-color: #fff; padding: 20px 30px; border-radius: 8px; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1); margin-bottom: 20px; }
+        h1, h2, h3 { margin: 0; color: #333; }
+        h2 { margin-top: 30px; border-bottom: 1px solid #eee; padding-bottom: 10px; }
+        .logout-btn { background-color: #dc3545; color: white; padding: 8px 15px; border: none; border-radius: 4px; cursor: pointer; text-decoration: none; font-size: 14px; font-weight: bold; }
+        .day-section { background-color: #fff; padding: 20px; border-radius: 8px; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1); margin-bottom: 20px; }
+        .menu-table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+        .menu-table th, .menu-table td { border: 1px solid #ddd; padding: 12px; text-align: left; vertical-align: middle; }
+        .menu-table th { background-color: #f8f9fa; }
+        .actions { display: flex; gap: 10px; }
+        .btn { padding: 6px 10px; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; }
+        .like-btn { background-color: #28a745; color: white; }
+        .like-btn.voted { background-color: #218838; }
+        .dislike-btn { background-color: #ffc107; color: #212529; }
+        .dislike-btn.voted { background-color: #e0a800; }
+        .suggestion-box { background-color: #fff; padding: 30px; border-radius: 8px; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1); margin-top: 30px; }
+        textarea { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; min-height: 80px; }
+        .submit-btn { background-color: #007bff; color: white; display: block; margin-top: 10px; }
+        .no-items { color: #888; font-style: italic; padding: 10px 0; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Weekly Mess Menu</h1>
+            <form th:action="@{/logout}" method="post"><button type="submit" class="logout-btn">Logout</button></form>
+        </div>
+
+        <div th:each="day : ${daysOfWeek}" class="day-section">
+            <h3 th:text="${day}">Monday</h3>
+            
+            <!-- Check if this day has no menu items -->
+            <div th:if="${weeklyMenu[__${day}__] == null || weeklyMenu[__${day}__].size() == 0}" class="no-items">
+                Menu not set for this day.
+            </div>
+            
+            <!-- Display menu items table if there are items -->
+            <table th:if="${weeklyMenu[__${day}__] != null && weeklyMenu[__${day}__].size() > 0}" class="menu-table">
+                <thead><tr><th>Dish</th><th>Votes</th><th>Your Action</th></tr></thead>
+                <tbody>
+                    <tr th:each="menu : ${weeklyMenu[__${day}__]}">
+                        <td th:text="${menu.name}">Paneer Butter Masala</td>
+                        <td>
+                            <span th:text="${menu.likes}">15</span> Likes,
+                            <span th:text="${menu.dislikes}">2</span> Dislikes
+                        </td>
+                        <td>
+                            <div class="actions">
+                                <form th:action="@{/student/vote/{menuId}/LIKE(menuId=${menu.id})}" method="post" style="margin: 0;">
+                                    <button type="submit" class="btn like-btn" 
+                                            th:class="${'btn like-btn' + (userVotes[menu.id] != null && userVotes[menu.id] == 'LIKE' ? ' voted' : '')}">Like</button>
+                                </form>
+                                <form th:action="@{/student/vote/{menuId}/DISLIKE(menuId=${menu.id})}" method="post" style="margin: 0;">
+                                    <button type="submit" class="btn dislike-btn" 
+                                            th:class="${'btn dislike-btn' + (userVotes[menu.id] != null && userVotes[menu.id] == 'DISLIKE' ? ' voted' : '')}">Dislike</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="suggestion-box">
+            <h2>Suggestion Box</h2>
+            <form th:action="@{/student/suggestion/add}" method="post">
+                <textarea name="content" placeholder="Have a suggestion for a new dish?" required></textarea>
+                <button type="submit" class="btn submit-btn">Submit Suggestion</button>
+            </form>
+
+            <h3 style="margin-top: 25px;">My Submitted Suggestions</h3>
+            <div th:if="${suggestions != null && suggestions.size() > 0}">
+                <table class="menu-table">
+                    <thead><tr><th>Suggestion</th><th>Date Submitted</th></tr></thead>
+                    <tbody>
+                        <tr th:each="suggestion : ${suggestions}">
+                            <td th:text="${suggestion.content}">More dessert options</td>
+                            <td th:text="${#temporals.format(suggestion.createdAt, 'dd-MMM-yyyy HH:mm')}">29-Sep-2025 01:30</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <p th:if="${suggestions == null || suggestions.size() == 0}" class="no-items">You haven't submitted any suggestions yet.</p>
+        </div>
+    </div>
+</body>
+</html>

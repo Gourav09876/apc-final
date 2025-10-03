@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard</title>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #f0f2f5; margin: 0; padding: 20px; }
+        .container { max-width: 1200px; margin: 0 auto; }
+        .header { display: flex; justify-content: space-between; align-items: center; background-color: #fff; padding: 20px 30px; border-radius: 8px; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1); margin-bottom: 20px; }
+        h1, h2, h3 { margin: 0; color: #333; }
+        h2 { margin-top: 30px; border-bottom: 1px solid #eee; padding-bottom: 10px; }
+        .logout-btn { background-color: #dc3545; color: white; padding: 8px 15px; border: none; border-radius: 4px; cursor: pointer; text-decoration: none; font-size: 14px; font-weight: bold; }
+        .weekly-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
+        .day-card { background-color: #fff; padding: 20px; border-radius: 8px; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1); }
+        .day-card h3 { border-bottom: 1px solid #eee; padding-bottom: 10px; margin-bottom: 15px; }
+        .menu-item { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #f0f0f0; }
+        .menu-item:last-child { border-bottom: none; }
+        .add-form { background-color: #f8f9fa; padding: 15px; border-radius: 8px; margin-top: 20px; }
+        .add-form input[type="text"] { width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; }
+        .btn { padding: 8px 12px; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; }
+        .add-btn { background-color: #007bff; color: white; margin-top: 10px; width: 100%; }
+        .delete-btn { background-color: #6c757d; color: white; font-size: 12px; }
+        .no-items { color: #888; font-style: italic; padding: 10px 0; }
+        .suggestions-container { background-color: #fff; padding: 30px; border-radius: 8px; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1); margin-top: 30px; }
+        .suggestions-table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        .suggestions-table th, .suggestions-table td { border: 1px solid #ddd; padding: 12px; text-align: left; }
+        .actions { display: flex; gap: 10px; }
+        .implement-btn { background-color: #28a745; color: white; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Admin Control Panel</h1>
+            <form th:action="@{/logout}" method="post"><button type="submit" class="logout-btn">Logout</button></form>
+        </div>
+
+        <h2>Weekly Menu Management</h2>
+        <div class="weekly-grid">
+            <div class="day-card" th:each="day : ${daysOfWeek}">
+                <h3 th:text="${day}">Monday</h3>
+
+                <div class="menu-items-list">
+                    <!-- Show message if no items -->
+                    <div th:if="${weeklyMenu[__${day}__] == null || weeklyMenu[__${day}__].size() == 0}" class="no-items">
+                        No items set for this day.
+                    </div>
+                    
+                    <!-- Display menu items -->
+                    <div th:each="menu : ${weeklyMenu[__${day}__]}" class="menu-item">
+                        <span th:text="${menu.name}">Paneer Butter Masala</span>
+                        <form th:action="@{/admin/delete/{id}(id=${menu.id})}" method="post" style="margin: 0;">
+                            <button type="submit" class="btn delete-btn">Delete</button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Add form for this day -->
+                <div class="add-form">
+                    <form th:action="@{/admin/add}" method="post">
+                        <input type="text" name="name" placeholder="Add new item..." required>
+                        <input type="hidden" name="dayOfWeek" th:value="${day}">
+                        <button type="submit" class="btn add-btn">Add to <span th:text="${day}"></span></button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="suggestions-container">
+            <h2>Student Suggestions</h2>
+            <div th:if="${suggestions != null && suggestions.size() > 0}">
+                <table class="suggestions-table">
+                    <thead><tr><th>Suggestion</th><th>Submitted By</th><th>Date</th><th>Actions</th></tr></thead>
+                    <tbody>
+                        <tr th:each="suggestion : ${suggestions}">
+                            <td th:text="${suggestion.content}">More dessert options</td>
+                            <td th:text="${suggestion.submittedBy}">student</td>
+                            <td th:text="${#temporals.format(suggestion.createdAt, 'dd-MMM-yyyy')}">29-Sep-2025</td>
+                            <td>
+                                <div class="actions">
+                                    <button type="button" class="btn implement-btn" th:attr="data-suggestion=${suggestion.content}" onclick="implementSuggestion(this.getAttribute('data-suggestion'))">Implement</button>
+                                    <form th:action="@{/admin/suggestion/delete/{id}(id=${suggestion.id})}" method="post" style="margin: 0;"><button type="submit" class="btn delete-btn">Delete</button></form>
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <p th:if="${suggestions == null || suggestions.size() == 0}" class="no-items">No suggestions submitted yet.</p>
+        </div>
+    </div>
+
+    <script>
+        function implementSuggestion(suggestionText) {
+            const firstInputField = document.querySelector('.add-form input[name="name"]');
+            if (firstInputField) {
+                firstInputField.value = suggestionText;
+                firstInputField.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                firstInputField.focus();
+            }
+        }
+    </script>
+</body>
+</html>
